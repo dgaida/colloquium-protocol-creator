@@ -43,6 +43,12 @@ htmlcov/
 
 # Project Specific
 test_output/
+# Generated results (grading, feedback, registration forms)
+/bewertung_*.md
+/feedback_*.md
+tests/*_unkn*.md
+tests/bewertung_*.md
+tests/kolloquium_anmeldung_*.md
 *.tex
 *.aux
 *.log

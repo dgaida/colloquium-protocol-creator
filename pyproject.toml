@@ -37,6 +37,13 @@ dev = [
     "mypy>=1.8.0",
     "types-PyYAML>=6.0.0",
 ]
+docs = [
+    "mkdocs-material",
+    "mkdocs-static-i18n",
+    "mkdocstrings[python]",
+    "mkdocs-literate-nav",
+    "mkdocs-section-index",
+]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

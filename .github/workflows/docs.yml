@@ -33,9 +33,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
-          pip install .
-          pip install mkdocs mkdocs-material mkdocs-static-i18n pymdown-extensions mkdocs-autorefs mkdocstrings[python] mkdocs-literate-nav mkdocs-section-index
+          pip install ".[docs]"
+          pip install pymdown-extensions mkdocs-autorefs
 
       - name: Generate API Documentation
         run: python scripts/generate_api_docs.py

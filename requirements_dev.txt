@@ -1,13 +1,2 @@
-# Development dependencies
-pytest>=7.0.0
-pytest-cov>=4.0.0
-pytest-mock>=3.10.0
-mkdocs-material
-mkdocs-static-i18n
-mkdocstrings[python]
-mkdocs-literate-nav
-mkdocs-section-index
-types-PyYAML>=6.0.0
-
-# Base requirements
--r requirements.txt
+﻿# Single source of truth for dependencies is pyproject.toml.
+.[dev,docs]

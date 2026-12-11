@@ -5,6 +5,4 @@ dependencies:
   - python=3.12
   - pip
   - pip:
-      - docling
-      - pypdf
-      - git+https://github.com/dgaida/llm_client.git
+      - -e .[dev]

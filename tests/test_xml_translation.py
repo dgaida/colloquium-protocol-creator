@@ -87,6 +87,7 @@ def test_translate_xml_exam_default_client(mock_llm_class, tmp_path):
     assert call_kwargs.kwargs.get("api_choice") == "kiconnect"
     assert call_kwargs.kwargs.get("llm") == "openai-gpt-oss-120b"
 
+
 def test_translate_xml_exam_file_not_found():
     from academic_doc_generator.exam_translator.xml_translator import translate_xml_exam
 

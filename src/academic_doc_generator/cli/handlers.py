@@ -27,9 +27,10 @@ def run_from_config(config_path: str | Path) -> ConfigLoader:
 
     # Create LLM client
     llm_config = config.get_llm_config()
+    api_choice = llm_config.get("api_choice") or ConfigLoader.DEFAULT_LLM_PROVIDER
     try:
         llm_client = LLMClient(
-            api_choice=llm_config.get("api_choice"),
+            api_choice=api_choice,
             llm=llm_config.get("model"),
             max_tokens=2048,
         )

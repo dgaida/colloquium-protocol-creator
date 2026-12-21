@@ -127,7 +127,7 @@ Type of task to execute. Must be one of:
 - `filename`: Name of the PDF file  
 
 #### `llm` (optional)  
-- `api_choice`: LLM API to use (`"openai"`, `"groq"`, `"gemini"`, `"ollama"`, or `null` for auto-detection)  
+- `api_choice`: LLM API to use (`"kiconnect"`, `"openai"`, `"groq"`, `"gemini"`, `"ollama"`, or `null` to use default `"kiconnect"`)  
 - `model`: Specific model name (or `null` for default)  
 - `groq_free`: Enable rate limiting for Groq free tier (default: `false`)  
 

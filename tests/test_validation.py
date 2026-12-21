@@ -44,12 +44,22 @@ class TestValidateApiKeys:
         assert "gemini" in result
         assert "ollama" in result
 
+    @patch.dict(os.environ, {"KICONNECT_API_KEY": "ki-test123"}, clear=True)
+    def test_validate_api_keys_kiconnect_only(self):
+        """Test mit nur KI Connect API Key."""
+        result = validate_api_keys()
+
+        assert "kiconnect" in result
+        assert "ollama" in result
+        assert len(result) == 2
+
     @patch.dict(
         os.environ,
         {
             "OPENAI_API_KEY": "sk-test",
             "GROQ_API_KEY": "gsk-test",
             "GEMINI_API_KEY": "AIza-test",
+            "KICONNECT_API_KEY": "ki-test",
         },
         clear=True,
     )
@@ -60,8 +70,9 @@ class TestValidateApiKeys:
         assert "openai" in result
         assert "groq" in result
         assert "gemini" in result
+        assert "kiconnect" in result
         assert "ollama" in result
-        assert len(result) == 4
+        assert len(result) == 5
 
     @patch.dict(os.environ, {}, clear=True)
     def test_validate_api_keys_ollama_only(self):

@@ -324,6 +324,78 @@ class TestConfigLoader:
             # Project hat keine colloquium section
             assert config.get_colloquium_config() is None
 
+    def test_llm_config_defaults_to_kiconnect_when_null(self):
+        """Test dass api_choice=None standardmäßig 'kiconnect' liefert."""
+        config_data = {
+            "task": "project",
+            "pdf": {"filename": "test.pdf"},
+            "llm": {"api_choice": None, "model": None},
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            self.create_config_in_tmpdir(tmpdir, config_data)
+            config = ConfigLoader(str(tmpdir))
+            llm_config = config.get_llm_config()
+
+            assert llm_config["api_choice"] == "kiconnect"
+            assert llm_config["model"] is None
+
+    def test_llm_config_defaults_to_kiconnect_when_missing(self):
+        """Test dass fehlendes llm/api_choice standardmäßig 'kiconnect' liefert."""
+        config_data = {"task": "review", "pdf": {"filename": "paper.pdf"}}
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            self.create_config_in_tmpdir(tmpdir, config_data)
+            config = ConfigLoader(str(tmpdir))
+            llm_config = config.get_llm_config()
+
+            assert llm_config["api_choice"] == "kiconnect"
+
+    def test_llm_config_defaults_to_kiconnect_when_empty_string(self):
+        """Test dass leerer api_choice-String standardmäßig 'kiconnect' liefert."""
+        config_data = {
+            "task": "review",
+            "pdf": {"filename": "paper.pdf"},
+            "llm": {"api_choice": ""},
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            self.create_config_in_tmpdir(tmpdir, config_data)
+            config = ConfigLoader(str(tmpdir))
+            llm_config = config.get_llm_config()
+
+            assert llm_config["api_choice"] == "kiconnect"
+
+    def test_llm_config_does_not_mutate_raw_config(self):
+        """Test dass get_llm_config die Original-Konfiguration nicht verändert."""
+        config_data = {
+            "task": "project",
+            "pdf": {"filename": "test.pdf"},
+            "llm": {"api_choice": None, "model": None},
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            self.create_config_in_tmpdir(tmpdir, config_data)
+            config = ConfigLoader(str(tmpdir))
+
+            assert config.get_llm_config()["api_choice"] == "kiconnect"
+            assert config.config["llm"]["api_choice"] is None
+
+    def test_all_config_templates_default_to_kiconnect(self):
+        """Test dass alle Templates in config_templates standardmäßig 'kiconnect' nutzen."""
+        templates_dir = Path(__file__).parent.parent / "config_templates"
+        template_files = sorted(templates_dir.glob("config*.json"))
+        assert template_files
+
+        for template_file in template_files:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                data = json.loads(template_file.read_text(encoding="utf-8"))
+                self.create_config_in_tmpdir(tmpdir, data)
+                config = ConfigLoader(str(tmpdir))
+                assert (
+                    config.get_llm_config()["api_choice"] == "kiconnect"
+                ), f"{template_file.name} should default to kiconnect"
+
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

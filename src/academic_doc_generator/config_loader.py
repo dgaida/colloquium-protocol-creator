@@ -15,6 +15,7 @@ class ConfigLoader:
 
     VALID_TASKS = ["colloquium", "project", "review"]
     VALID_LOCATION_TYPES = ["campus", "company", "online"]
+    DEFAULT_LLM_PROVIDER = "kiconnect"
 
     def __init__(self, folder_path: str):
         """Initialisiert den ConfigLoader.
@@ -132,10 +133,16 @@ class ConfigLoader:
     def get_llm_config(self) -> dict[str, Any]:
         """Gibt die LLM-Konfiguration zurück.
 
+        Wenn kein ``api_choice`` gesetzt ist (fehlend oder ``None``), wird
+        standardmäßig ``"kiconnect"`` verwendet.
+
         Returns:
             Dictionary mit LLM-Konfiguration (api_choice, model, etc.).
         """
-        return self.config.get("llm", {})
+        llm_config = dict(self.config.get("llm") or {})
+        if not llm_config.get("api_choice"):
+            llm_config["api_choice"] = self.DEFAULT_LLM_PROVIDER
+        return llm_config
 
     def get_output_config(self) -> dict[str, Any]:
         """Gibt die Output-Konfiguration zurück.

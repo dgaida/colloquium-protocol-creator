@@ -21,6 +21,8 @@ def validate_api_keys() -> list[str]:
         available.append("groq")
     if os.getenv("GEMINI_API_KEY"):
         available.append("gemini")
+    if os.getenv("KICONNECT_API_KEY"):
+        available.append("kiconnect")
 
     # Ollama doesn't need a key
     available.append("ollama")

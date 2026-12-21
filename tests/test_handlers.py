@@ -182,7 +182,40 @@ class TestRunFromConfig:
 
         handlers.run_from_config("/test/config.json")
 
+        mock_llm_class.assert_called_once_with(
+            api_choice="kiconnect",
+            llm=None,
+            max_tokens=2048,
+        )
         mock_run_review.assert_called_once()
+
+    @patch("academic_doc_generator.cli.handlers.load_config")
+    @patch("academic_doc_generator.cli.handlers.LLMClient")
+    @patch("academic_doc_generator.cli.handlers.validate_pdf_path")
+    @patch("academic_doc_generator.cli.handlers.run_review_pipeline")
+    def test_run_from_config_defaults_to_kiconnect_when_api_choice_none(
+        self, mock_run_review, mock_validate_pdf, mock_llm_class, mock_load_config
+    ):
+        """Test dass run_from_config 'kiconnect' nutzt, wenn api_choice None ist."""
+        mock_config = MagicMock()
+        mock_config.folder_path = Path("/test")
+        mock_config.get_task.return_value = "review"
+        mock_config.config = {"pdf": {"filename": "paper.pdf"}}
+        mock_config.get_llm_config.return_value = {"api_choice": None, "model": None}
+        mock_config.get_output_config.return_value = {"folder": "/output"}
+        mock_load_config.return_value = mock_config
+
+        mock_llm_class.return_value = MagicMock()
+        mock_validate_pdf.return_value = Path("/test/paper.pdf")
+        mock_run_review.return_value = "/output/review.md"
+
+        handlers.run_from_config("/test/config.json")
+
+        mock_llm_class.assert_called_once_with(
+            api_choice="kiconnect",
+            llm=None,
+            max_tokens=2048,
+        )
 
 
 class TestRunColloquiumDirect:

@@ -4,7 +4,7 @@
 import json
 import re
 from pathlib import Path
-from typing import Optional
+from typing import Optional, cast
 
 from llm_client import LLMClient
 
@@ -109,7 +109,7 @@ def extract_project_metadata(
     cleaned_content = utils.clean_json_response(content)
 
     try:
-        metadata = json.loads(cleaned_content)
+        metadata = cast(ProjectMetadata, json.loads(cleaned_content))
     except json.JSONDecodeError as e:
         print(f"   ⚠️  Fehler beim Parsen der Projekt-Metadaten-JSON vom LLM: {e}")
         print(f"   📄 Roh-Antwort vom LLM:\n{content}")
@@ -121,7 +121,7 @@ def extract_project_metadata(
                 metadata["student_name"] = fallback_student["name"]
                 metadata["student_first_name"] = fallback_student["first_name"]
                 metadata["student_email"] = fallback_student["email"]
-        return metadata
+        return cast(ProjectMetadata, metadata)
 
     # Ensure "students" list exists
     if "students" not in metadata or not isinstance(metadata["students"], list):

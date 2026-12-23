@@ -66,7 +66,10 @@ def run_project_pipeline(config: ProjectWorkflowConfig) -> ProjectWorkflowResult
     # Create LLMClient if not provided
     if llm_client is None:
         llm_client = LLMClient(max_tokens=2048)
-        print(f"Using LLM API: {llm_client.api_choice} with model: {llm_client.llm}")
+    print(
+        f"🔌 Projekt-LLM: Provider={getattr(llm_client, 'api_choice', '<unbekannt>')}, "
+        f"Modell={getattr(llm_client, 'llm', '<unbekannt>')}"
+    )
 
     # Load global config
     global_config = load_global_config()
@@ -77,6 +80,11 @@ def run_project_pipeline(config: ProjectWorkflowConfig) -> ProjectWorkflowResult
     pages_text = pdf.extract_text_per_page(str(pdf_path))
     metadata = extract_project_metadata(
         str(pdf_path), llm_client, config_folder=config.config_folder or Path(pdf_path).parent
+    )
+    print(
+        "📋 Projekt-Metadaten nach PDF-Extraktion: "
+        f"student_name={metadata.get('student_name')!r}, "
+        f"students={len(metadata.get('students', []))}"
     )
 
     students: list[StudentInfo] = metadata.get("students", [])

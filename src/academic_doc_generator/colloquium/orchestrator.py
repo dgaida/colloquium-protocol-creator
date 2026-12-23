@@ -13,6 +13,7 @@ from ..core.types import (
     ColloquiumWorkflowConfig,
     ColloquiumWorkflowResult,
 )
+from ..project.llm import student_from_email_summary
 from . import email_generator, pdf_form_filler
 from .calendar_generator import CalendarGenerator
 from .discord_event_generator import DiscordEventGenerator
@@ -94,7 +95,10 @@ def _initialize_pipeline(config: ColloquiumWorkflowConfig) -> tuple[LLMClient, s
     llm_client = config.llm_client
     if llm_client is None:
         llm_client = LLMClient(max_tokens=2048)
-        print(f"Using LLM API: {llm_client.api_choice} with model: {llm_client.llm}")
+    print(
+        f"🔌 Colloquium-LLM: Provider={getattr(llm_client, 'api_choice', '<unbekannt>')}, "
+        f"Modell={getattr(llm_client, 'llm', '<unbekannt>')}"
+    )
 
     return llm_client, output_folder
 
@@ -119,6 +123,7 @@ def _extract_and_process_thesis(config: ColloquiumWorkflowConfig, llm_client: LL
     summary, metadata = llm.get_summary_and_metadata_of_pdf(
         pdf_path_str, language, llm_client, config.groq_free
     )
+    metadata = _apply_email_summary_fallback(metadata, config.pdf_path)
 
     if not config.fill_form_only:
         # Apply stats-based modifications to summary
@@ -140,6 +145,40 @@ def _extract_and_process_thesis(config: ColloquiumWorkflowConfig, llm_client: LL
 
     print(metadata)
     return rewritten, stats, metadata, summary, language, pages_text
+
+
+def _apply_email_summary_fallback(metadata: dict, pdf_path: Path) -> dict:
+    """Use the neighboring email summary when PDF metadata has no student name."""
+    author = metadata.get("author")
+    missing_name = not author or str(author).strip().lower() in {
+        "unknown",
+        "unknown author",
+        "unbekannt",
+        "none",
+        "null",
+    }
+    if not missing_name:
+        print(f"✅ Studierendenname aus PDF-Metadaten übernommen: {author}")
+        return metadata
+
+    summary_path = pdf_path.parent / ".emails_summary.md"
+    print(
+        f"⚠️  Kein Studierendenname aus dem PDF extrahiert (author={author!r})."
+    )
+    print(f"🔄 Prüfe .emails_summary.md als Kolloquiums-Fallback: {summary_path}")
+    fallback_student = student_from_email_summary(pdf_path.parent)
+    if fallback_student:
+        metadata["author"] = fallback_student["name"]
+        print(
+            "✅ Studierendenname für die Kolloquiums-Pipeline aus "
+            f"{summary_path} übernommen: {fallback_student['name']}"
+        )
+    else:
+        print(
+            "❌ Kein Studierendenname aus .emails_summary.md übernommen; "
+            f"verwende weiterhin {author!r}."
+        )
+    return metadata
 
 
 def _get_gemini_emark(config: ColloquiumWorkflowConfig, metadata: dict) -> Optional[str]:

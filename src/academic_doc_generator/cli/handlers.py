@@ -28,6 +28,10 @@ def run_from_config(config_path: str | Path) -> ConfigLoader:
     # Create LLM client
     llm_config = config.get_llm_config()
     api_choice = llm_config.get("api_choice") or ConfigLoader.DEFAULT_LLM_PROVIDER
+    print(
+        f"🔧 LLM-Konfiguration: angefordert={llm_config.get('api_choice')!r}, "
+        f"verwendet={api_choice!r}, Modell={llm_config.get('model')!r}"
+    )
     try:
         llm_client = LLMClient(
             api_choice=api_choice,
@@ -144,7 +148,9 @@ def run_from_config(config_path: str | Path) -> ConfigLoader:
 def run_colloquium_direct(args: argparse.Namespace) -> None:
     """Execute colloquium task with direct CLI arguments."""
     try:
-        llm_client = LLMClient(api_choice=args.api, llm=args.model, max_tokens=2048)
+        api_choice = args.api or "kiconnect"
+        print(f"🔧 Direkter CLI-Aufruf: Provider={api_choice}")
+        llm_client = LLMClient(api_choice=api_choice, llm=args.model, max_tokens=2048)
         print(f"✓ LLM: {llm_client.api_choice} / {llm_client.llm}")
     except Exception as e:
         print(f"❌ Fehler beim Initialisieren des LLM-Clients: {e}")
@@ -198,7 +204,9 @@ def run_colloquium_direct(args: argparse.Namespace) -> None:
 def run_project_direct(args: argparse.Namespace) -> None:
     """Execute project task with direct CLI arguments."""
     try:
-        llm_client = LLMClient(api_choice=args.api, llm=args.model)
+        api_choice = args.api or "kiconnect"
+        print(f"🔧 Direkter CLI-Aufruf: Provider={api_choice}")
+        llm_client = LLMClient(api_choice=api_choice, llm=args.model)
         print(f"✓ LLM: {llm_client.api_choice} / {llm_client.llm}")
     except Exception as e:
         print(f"❌ Fehler beim Initialisieren des LLM-Clients: {e}")
@@ -244,7 +252,9 @@ def run_project_direct(args: argparse.Namespace) -> None:
 def run_review_direct(args: argparse.Namespace) -> None:
     """Execute review task with direct CLI arguments."""
     try:
-        llm_client = LLMClient(api_choice=args.api, llm=args.model)
+        api_choice = args.api or "kiconnect"
+        print(f"🔧 Direkter CLI-Aufruf: Provider={api_choice}")
+        llm_client = LLMClient(api_choice=api_choice, llm=args.model)
         print(f"✓ LLM: {llm_client.api_choice} / {llm_client.llm}")
     except Exception as e:
         print(f"❌ Fehler beim Initialisieren des LLM-Clients: {e}")

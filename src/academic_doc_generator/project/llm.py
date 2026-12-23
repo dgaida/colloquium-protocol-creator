@@ -26,10 +26,15 @@ def student_from_email_summary(config_folder: str | Path) -> Optional[StudentInf
     over the general TH Köln domain, as summaries can contain other contacts.
     """
     summary_path = Path(config_folder) / ".emails_summary.md"
+    print(f"🔎 Prüfe Namens-Fallback: {summary_path}")
     try:
         with summary_path.open(encoding="utf-8") as summary_file:
             first_lines = "".join(summary_file.readline() for _ in range(15))
-    except (FileNotFoundError, OSError, UnicodeError):
+    except FileNotFoundError:
+        print(f"ℹ️  Keine E-Mail-Zusammenfassung gefunden: {summary_path}")
+        return None
+    except (OSError, UnicodeError) as exc:
+        print(f"⚠️  E-Mail-Zusammenfassung konnte nicht gelesen werden: {exc}")
         return None
 
     email = next(
@@ -41,21 +46,25 @@ def student_from_email_summary(config_folder: str | Path) -> Optional[StudentInf
         None,
     )
     if not email:
+        print(f"ℹ️  Keine passende TH-Köln-Studierendenadresse in {summary_path} gefunden")
         return None
 
     local_part = email.split("@", 1)[0]
     name_parts = [part for part in re.split(r"[._-]+", local_part) if part]
     if len(name_parts) < 2:
+        print(f"⚠️  E-Mail-Adresse enthält keinen verwertbaren Vor-/Nachnamen: {email}")
         return None
 
     first_name = name_parts[0].capitalize()
     last_name = " ".join(part.capitalize() for part in name_parts[1:])
-    return {
+    student = {
         "name": f"{first_name} {last_name}",
         "first_name": first_name,
         "last_name": last_name,
         "email": email,
     }
+    print(f"✅ Studierendenname aus {summary_path} übernommen: {student['name']} ({email})")
+    return student
 
 
 def _missing_name(name: object) -> bool:
@@ -117,12 +126,15 @@ def extract_project_metadata(
         print(f"   📄 Roh-Antwort vom LLM:\n{content}")
         metadata = {"error": "Could not parse JSON", "raw": content, "students": []}
         if config_folder:
+            print("⚠️  PDF-Metadaten konnten nicht geparst werden; starte E-Mail-Fallback.")
             fallback_student = student_from_email_summary(config_folder)
             if fallback_student:
                 metadata["students"] = [fallback_student]
                 metadata["student_name"] = fallback_student["name"]
                 metadata["student_first_name"] = fallback_student["first_name"]
                 metadata["student_email"] = fallback_student["email"]
+            else:
+                print("❌ E-Mail-Fallback lieferte keinen Studierendennamen.")
         return cast(ProjectMetadata, metadata)
 
     # Ensure "students" list exists
@@ -155,16 +167,27 @@ def extract_project_metadata(
         metadata["student_email"] = first_student.get("email")
 
     # If the document does not identify the student, use the nearby summary.
-    if config_folder and (
+    name_missing = (
         not metadata.get("students")
         or _missing_name(metadata.get("student_name"))
         or _missing_name(metadata["students"][0].get("name"))
-    ):
+    )
+    if name_missing:
+        print(
+            "⚠️  Kein verwertbarer Studierendenname aus dem PDF/LLM-Ergebnis: "
+            f"student_name={metadata.get('student_name')!r}"
+        )
+    if config_folder and name_missing:
+        print("🔄 Verwende .emails_summary.md als Fallback für den Studierendennamen.")
         fallback_student = student_from_email_summary(config_folder)
         if fallback_student:
             metadata["students"] = [fallback_student]
             metadata["student_name"] = fallback_student["name"]
             metadata["student_first_name"] = fallback_student["first_name"]
             metadata["student_email"] = fallback_student["email"]
+        else:
+            print("❌ Kein Name aus .emails_summary.md übernommen.")
+    elif name_missing:
+        print("ℹ️  Kein config_folder angegeben; .emails_summary.md kann nicht geprüft werden.")
 
     return metadata

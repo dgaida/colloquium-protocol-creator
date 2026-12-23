@@ -8,12 +8,33 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from academic_doc_generator.colloquium.orchestrator import _apply_email_summary_fallback
 from academic_doc_generator.core import (
     latex,
     llm,
     pdf,
     utils,
 )
+
+
+class TestColloquiumEmailSummaryFallback:
+    """Tests for recovering a colloquium student name from the email summary."""
+
+    def test_fallback_replaces_missing_pdf_author(self, tmp_path):
+        (tmp_path / ".emails_summary.md").write_text(
+            "Kontakt: anna.schmidt@smail.th-koeln.de\n", encoding="utf-8"
+        )
+
+        metadata = _apply_email_summary_fallback({"author": "Unknown"}, tmp_path / "thesis.pdf")
+
+        assert metadata["author"] == "Anna Schmidt"
+
+    def test_fallback_keeps_valid_pdf_author(self, tmp_path):
+        metadata = _apply_email_summary_fallback(
+            {"author": "Max Mustermann"}, tmp_path / "thesis.pdf"
+        )
+
+        assert metadata["author"] == "Max Mustermann"
 
 # ============================================================================
 # Tests for pdf.py

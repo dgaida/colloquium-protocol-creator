@@ -273,6 +273,7 @@ class ProjectWorkflowConfig:
     mark: Optional[str] = None
     create_feedback_mail: bool = True
     work_type: Optional[str] = None
+    config_folder: Optional[Path] = None
 
 
 # ==============================================================================

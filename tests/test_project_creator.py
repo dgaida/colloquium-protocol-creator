@@ -106,6 +106,41 @@ class TestProjectLatexGeneration:
             if os.path.exists(tex_path):
                 os.unlink(tex_path)
 
+
+class TestEmailSummaryFallback:
+    """Tests for recovering missing student metadata from email summaries."""
+
+    def test_student_from_email_summary_prefers_smail_address(self, tmp_path):
+        summary = tmp_path / ".emails_summary.md"
+        summary.write_text(
+            "Ordner: wasp\\2026_SoSe\\Mueller\n"
+            "Konversation mit max.mueller@smail.th-koeln.de und office@th-koeln.de\n",
+            encoding="utf-8",
+        )
+
+        result = llm.student_from_email_summary(tmp_path)
+
+        assert result == {
+            "name": "Max Mueller",
+            "first_name": "Max",
+            "last_name": "Mueller",
+            "email": "max.mueller@smail.th-koeln.de",
+        }
+
+    def test_extract_project_metadata_uses_summary_for_unknown_name(self, tmp_path):
+        (tmp_path / ".emails_summary.md").write_text(
+            "Kontakt: anna.schmidt@th-koeln.de\n", encoding="utf-8"
+        )
+        client = MagicMock()
+        client.chat_completion.return_value = json.dumps(
+            {"student_name": "Unknown", "students": [{"name": "Unknown"}]}
+        )
+
+        result = llm.extract_project_metadata("paper.pdf", client, config_folder=tmp_path)
+
+        assert result["student_name"] == "Anna Schmidt"
+        assert result["student_email"] == "anna.schmidt@th-koeln.de"
+
     def test_create_project_grading_letter_tex_frau(self):
         """Test project grading letter generation for female student."""
         with tempfile.NamedTemporaryFile(mode="w", suffix=".tex", delete=False) as f:

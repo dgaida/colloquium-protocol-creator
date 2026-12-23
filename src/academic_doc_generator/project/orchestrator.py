@@ -75,7 +75,9 @@ def run_project_pipeline(config: ProjectWorkflowConfig) -> ProjectWorkflowResult
     # Extract metadata and text from PDF
     print(f"Extracting metadata from {pdf_path}")
     pages_text = pdf.extract_text_per_page(str(pdf_path))
-    metadata = extract_project_metadata(str(pdf_path), llm_client)
+    metadata = extract_project_metadata(
+        str(pdf_path), llm_client, config_folder=config.config_folder or Path(pdf_path).parent
+    )
 
     students: list[StudentInfo] = metadata.get("students", [])
     if not students:

@@ -104,6 +104,7 @@ def run_from_config(config_path: str | Path) -> ConfigLoader:
 
         proj_workflow_config = ProjectWorkflowConfig(
             pdf_path=pdf_path,
+            config_folder=Path(config.folder_path),
             llm_client=llm_client,
             output_folder=(Path(output_config["folder"]) if output_config.get("folder") else None),
             compile_pdf=output_config.get("compile_pdf", True),
@@ -216,6 +217,7 @@ def run_project_direct(args: argparse.Namespace) -> None:
 
     workflow_config = ProjectWorkflowConfig(
         pdf_path=pdf_path,
+        config_folder=pdf_path.parent,
         llm_client=llm_client,
         output_folder=Path(args.out) if args.out else None,
         compile_pdf=not args.no_compile,

@@ -2,7 +2,7 @@
 """PDF processing utilities (Docling + pypdf) with comprehensive type annotations."""
 
 import re
-from typing import Optional
+from typing import Any, Optional, cast
 
 from docling_core.types.doc.page import TextCellUnit
 from docling_parse.pdf_parser import DoclingPdfParser
@@ -135,12 +135,12 @@ def extract_text_with_positions(pdf_path: str) -> dict[int, list[WordBox]]:
     try:
         import pymupdf
 
-        doc = pymupdf.open(pdf_path)
+        doc = cast(Any, pymupdf.open(pdf_path))
         pages_words = {}
         for page_idx, page in enumerate(doc):
-            rect = page.rect
+            rect: Any = page.rect
             page_height = rect.y1
-            words_list = page.get_text("words")
+            words_list: list[Any] = page.get_text("words")
             words = []
             for w in words_list:
                 # w is (x0, y0, x1, y1, text, block_no, line_no, word_no)
@@ -264,7 +264,7 @@ def extract_annotations_with_positions(
     for idx, page in enumerate(reader.pages):
         page_annots: list[AnnotationData] = []
         if "/Annots" in page:
-            for annot_ref in page["/Annots"]:
+            for annot_ref in cast(list[Any], page["/Annots"]):
                 annot = annot_ref.get_object()
                 subtype = annot.get("/Subtype")
                 rect = annot.get("/Rect")
@@ -617,13 +617,13 @@ def extract_text_per_page(pdf_path: str, max_pages: Optional[int] = 10) -> dict[
     try:
         import pymupdf
 
-        doc = pymupdf.open(pdf_path)
+        doc = cast(Any, pymupdf.open(pdf_path))
         pages_text = {}
         for page_idx, page in enumerate(doc):
             if max_pages is not None and page_idx >= max_pages:
                 break
-            words = [w[4] for w in page.get_text("words")]
-            pages_text[page_idx] = " ".join(words)
+            page_words: list[str] = [w[4] for w in cast(list[Any], page.get_text("words"))]
+            pages_text[page_idx] = " ".join(page_words)
         return pages_text
     except Exception as fallback_err:
         print(f"❌ LiteParse, Docling, and PyMuPDF fallback failed to parse PDF: {fallback_err}")

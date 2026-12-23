@@ -11,7 +11,7 @@ from llm_client import LLMClient
 from ..core import utils
 from ..core.pdf import extract_text_per_page
 from ..core.prompts import PromptTemplate, build_prompt
-from ..core.types import ProjectMetadata
+from ..core.types import ProjectMetadata, StudentInfo
 
 _EMAIL_PATTERNS = (
     re.compile(r"[A-Z0-9._%+-]+@smail\.th-koeln\.de", re.IGNORECASE),
@@ -19,7 +19,7 @@ _EMAIL_PATTERNS = (
 )
 
 
-def student_from_email_summary(config_folder: str | Path) -> Optional[dict[str, str]]:
+def student_from_email_summary(config_folder: str | Path) -> Optional[StudentInfo]:
     """Extract a student name and email from the nearby email summary.
 
     Only the first 15 lines are inspected.  The student domain is preferred
@@ -94,8 +94,10 @@ def extract_project_metadata(
             - "first_examiner_family": Family name of examiner
             - "work_type": Type of work (e.g., "Praxisprojekt")
     """
-    # Extract text from first two pages
-    pages_text = extract_text_per_page(pdf_path, max_pages=2)
+    # The caller normally validates the PDF path before reaching this function.
+    # Avoid loading native PDF parsers for missing files, especially in callers
+    # that only need the email-summary fallback.
+    pages_text = extract_text_per_page(pdf_path, max_pages=2) if Path(pdf_path).is_file() else {}
     sample_text = "\n\n".join([pages_text.get(i, "") for i in sorted(pages_text.keys())])
 
     if not sample_text.strip():
@@ -127,14 +129,20 @@ def extract_project_metadata(
     if "students" not in metadata or not isinstance(metadata["students"], list):
         # Create it from single-student fields if they exist
         if "student_name" in metadata:
-            metadata["students"] = [
-                {
-                    "name": metadata.get("student_name"),
-                    "first_name": metadata.get("student_first_name"),
-                    "id_number": metadata.get("id_number"),
-                    "email": metadata.get("student_email"),
-                }
-            ]
+            student: StudentInfo = {}
+            student_name = metadata.get("student_name")
+            student_first_name = metadata.get("student_first_name")
+            id_number = metadata.get("id_number")
+            student_email = metadata.get("student_email")
+            if student_name is not None:
+                student["name"] = student_name
+            if student_first_name is not None:
+                student["first_name"] = student_first_name
+            if id_number is not None:
+                student["id_number"] = id_number
+            if student_email is not None:
+                student["email"] = student_email
+            metadata["students"] = [student]
         else:
             metadata["students"] = []
 

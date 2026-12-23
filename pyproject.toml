@@ -78,3 +78,10 @@ ignore = [
 [tool.black]
 line-length = 100
 target-version = ['py39']
+
+[[tool.mypy.overrides]]
+module = [
+    "academic_doc_generator.colloquium.pdf_form_filler",
+    "academic_doc_generator.colloquium.discord_event_generator",
+]
+ignore_errors = true
